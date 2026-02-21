@@ -3,6 +3,7 @@
 namespace Contributte\Guzzlette\DI;
 
 use Contributte\Guzzlette\ClientFactory;
+use Contributte\Guzzlette\Middleware\TracyMiddleware;
 use Contributte\Guzzlette\SnapshotStack;
 use GuzzleHttp\Client;
 use GuzzleHttp\MessageFormatter;
@@ -64,6 +65,14 @@ class GuzzleExtension extends CompilerExtension
 
 		$factoryDef = $builder->getDefinition($this->prefix('clientFactory'));
 		assert($factoryDef instanceof ServiceDefinition);
+
+		if ($config->debug || $config->tracy) {
+			$tracyDef = $builder->addDefinition($this->prefix('tracyMiddleware'))
+				->setType(TracyMiddleware::class)
+				->setArguments([$builder->getDefinition($this->prefix('snapshotStack'))]);
+
+			$factoryDef->addSetup('setTracy', [$tracyDef]);
+		}
 
 		if ($config->app !== null) {
 			$factoryDef->addSetup('withUserAgent', [$config->app]);

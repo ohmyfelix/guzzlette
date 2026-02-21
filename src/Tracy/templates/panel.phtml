@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Contributte\Guzzlette\Snapshot;
+use Contributte\Guzzlette\Utils\Psr7;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
 use Tracy\Dumper;
@@ -20,6 +21,7 @@ use Tracy\Helpers;
 			</tr>
 			<?php foreach ($snapshots as $counter => $snapshot): ?>
 				<?php $response = $snapshot->getResponse(); ?>
+				<?php $responseBody = Psr7::getBodyContents($response); ?>
 				<?php $request = $snapshot->getRequest(); ?>
 
 				<tr>
@@ -91,15 +93,15 @@ use Tracy\Helpers;
 							?>
 							<?php try { ?>
 								<?=
-								Dumper::toHtml(Json::decode((string) $response->getBody(), Json::FORCE_ARRAY), [
+								Dumper::toHtml(Json::decode($responseBody, Json::FORCE_ARRAY), [
 									Dumper::LAZY => false,
 								]); ?>
 							<?php } catch (JsonException $e) { ?>
-								<?= Dumper::toHtml((string) $response->getBody()); ?>
+								<?= Dumper::toHtml($responseBody); ?>
 							<?php } ?>
 						<?php } else {
 							?>
-							<?= Dumper::toHtml((string) $response->getBody()); ?>
+							<?= Dumper::toHtml($responseBody); ?>
 							<?php
 
 						} ?>

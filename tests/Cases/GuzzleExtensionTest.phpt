@@ -4,6 +4,7 @@ namespace Tests\Cases;
 
 use Contributte\Guzzlette\ClientFactory;
 use Contributte\Guzzlette\DI\GuzzleExtension;
+use Contributte\Guzzlette\Middleware\TracyMiddleware;
 use Contributte\Tester\Environment;
 use Contributte\Tester\Toolkit;
 use GuzzleHttp\Client;
@@ -30,6 +31,7 @@ Toolkit::test(function (): void {
 
 	Assert::count(1, $container->findByType(Client::class));
 	Assert::count(1, $container->findByType(ClientFactory::class));
+	Assert::count(1, $container->findByType(TracyMiddleware::class));
 });
 
 Toolkit::test(function (): void {

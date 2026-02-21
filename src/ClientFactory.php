@@ -2,6 +2,7 @@
 
 namespace Contributte\Guzzlette;
 
+use Contributte\Guzzlette\Middleware\TracyMiddleware;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\MessageFormatter;
@@ -31,6 +32,8 @@ class ClientFactory
 
 	private ?HandlerStack $handlerStack = null;
 
+	private ?TracyMiddleware $tracyMiddleware = null;
+
 	public function __construct(SnapshotStack $snapshotStack, bool $debug = false)
 	{
 		$this->snapshotStack = $snapshotStack;
@@ -52,6 +55,11 @@ class ClientFactory
 		$this->handlerStack = $handlerStack;
 	}
 
+	public function setTracy(TracyMiddleware $tracyMiddleware): void
+	{
+		$this->tracyMiddleware = $tracyMiddleware;
+	}
+
 	public function withDefaults(): self
 	{
 		return $this->withTracy()->withLog();
@@ -59,8 +67,12 @@ class ClientFactory
 
 	public function withTracy(): self
 	{
+		if ($this->tracyMiddleware !== null) {
+			return $this->with($this->tracyMiddleware->create(), 'tracy');
+		}
+
 		if ($this->debug) {
-			$this->with(new GuzzleHandler($this->snapshotStack), 'tracy');
+			return $this->with(new GuzzleHandler($this->snapshotStack), 'tracy');
 		}
 
 		return $this;
@@ -138,8 +150,12 @@ class ClientFactory
 			$stack->push($fn, $name);
 		}
 
-		if ($this->debug && !isset($this->stackFns['tracy'])) {
-			$stack->push(new GuzzleHandler($this->snapshotStack), 'tracy');
+		if (!isset($this->stackFns['tracy'])) {
+			if ($this->tracyMiddleware !== null) {
+				$stack->push($this->tracyMiddleware->create(), 'tracy');
+			} elseif ($this->debug) {
+				$stack->push(new GuzzleHandler($this->snapshotStack), 'tracy');
+			}
 		}
 
 		$builder = new GuzzleBuilder($stack);
